@@ -1,22 +1,30 @@
 from crewai import Crew, Agent, Task
 from langchain_openai import ChatOpenAI
-from langchain.tools import Tool
-from langchain_core.messages import HumanMessage  # ✅ add this
+try:
+    from langchain_core.tools import Tool   # LangChain >= 0.2
+except ImportError:
+    # fallback for older LangChain
+    from langchain.agents import Tool
+from langchain_core.messages import HumanMessage
+import os, requests, re
+from dotenv import load_dotenv
+
+from langchain_core.messages import HumanMessage 
 import os
 import requests
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# 🔑 Keys
+# Keys
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")                 # keep for optional OpenAI use
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")         # ✅ add this
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")        
 FIRECRAWL_KEY = os.getenv("FIRECRAWL_KEY")
 
-# ⚙️ Choose provider (prefers OpenRouter if key present)
+# Choose provider (prefers OpenRouter if key present)
 def make_llm(temperature: float = 0.3):
     if OPENROUTER_API_KEY:
-        # ✅ OpenRouter path (free-tier friendly). Pick any available model.
+        # OpenRouter path (free-tier friendly). Pick any available model.
         return ChatOpenAI(
             api_key=OPENROUTER_API_KEY,
             base_url="https://openrouter.ai/api/v1",
@@ -37,7 +45,7 @@ def make_llm(temperature: float = 0.3):
 
 extracted_links = []
 
-# 🔎 Firecrawl search (unchanged; simple GET works for demo)
+# Firecrawl search (unchanged; simple GET works for demo)
 def firecrawl_search(query):
     response = requests.get(
         f"https://api.firecrawl.dev/v1/search?query={query}",
@@ -57,7 +65,7 @@ def firecrawl_search(query):
         except Exception:
             pass
 
-    # ✅ Fallback to LLM explanation via selected provider (OpenRouter/OpenAI)
+    # Fallback to LLM explanation via selected provider (OpenRouter/OpenAI)
     llm = make_llm(temperature=0.3)
     fallback_response = llm.invoke([
         HumanMessage(content=(
@@ -74,7 +82,7 @@ firecrawl_tool = Tool(
     func=firecrawl_search
 )
 
-# 🧠 Agents & Tasks (now use make_llm())
+# Agents & Tasks (now use make_llm())
 def setup_agents_and_tasks(query, breadth, depth):
     llm = make_llm(temperature=0.3)
 
